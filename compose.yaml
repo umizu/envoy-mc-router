@@ -1,0 +1,28 @@
+services:
+  bamboo:
+    image: envoyproxy/envoy:dev-924f0e11a55f71dda09774c895bf44e159d2a359
+    ports:
+      - "10000:10000"
+    volumes:
+      - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ./libmc_router.so:/dm/libmc_router.so:ro
+    environment:
+      - ENVOY_DYNAMIC_MODULES_SEARCH_PATH=/dm
+  tundra:
+    image: itzg/minecraft-server:java25
+    ports:
+      - "25565:25565"
+    environment:
+      MOTD: "A minecraft server behind envoy!"
+      EULA: "TRUE"
+      TYPE: "PAPER"
+      MEMORY: "1024M"
+      ENABLE_RCON: "false"
+    volumes:
+      - ./data:/data
+  capture:
+    image: nicolaka/netshoot
+    network_mode: "service:minecraft" # share minecraft's network namespace
+    depends_on: [ minecraft ]
+    profiles: [ "debug" ] # not started by a plain `docker compose up`
+    command: [ "tcpdump", "-i", "eth0", "-U", "-s", "0", "-w", "-", "tcp port 25565" ]

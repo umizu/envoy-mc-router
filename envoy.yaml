@@ -1,0 +1,43 @@
+static_resources:
+  listeners:
+  - name: mc_listener
+    address:
+      socket_address:
+        address: 0.0.0.0
+        port_value: 10000
+    listener_filters_timeout: 5s
+    continue_on_listener_filters_timeout: false
+
+    listener_filters:
+    - name: mc_handshake
+      typed_config:
+        "@type": type.googleapis.com/envoy.extensions.filters.listener.dynamic_modules.v3.DynamicModuleListenerFilter
+        dynamic_module_config:
+          name: mc_router            # -> libmc_handshake.so
+        filter_name: mc_hasdasdandshake       # passed to on_listener_filter_config_new
+
+    filter_chains:
+    - filters:
+      - name: envoy.filters.network.sni_cluster
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.sni_cluster.v3.SniCluster
+      - name: envoy.filters.network.tcp_proxy
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+          stat_prefix: mc
+          cluster: blackhole
+
+  clusters:
+  # Cluster names must equal the normalized hostname the module sets
+  # (lowercase, no "\0FML..." suffix, no trailing dot).
+  - name: tundra.example.com
+    type: STRICT_DNS
+    load_assignment: {cluster_name: tundra.example.com, endpoints: [{lb_endpoints: [{endpoint: {address: {socket_address: {address: tundra, port_value: 25565}}}}]}]}
+
+  - name: savanna.example.com
+    type: STRICT_DNS
+    load_assignment: {cluster_name: savanna.example.com, endpoints: [{lb_endpoints: [{endpoint: {address: {socket_address: {address: savanna, port_value: 25565}}}}]}]}
+
+  - name: blackhole
+    type: STATIC
+    load_assignment: {cluster_name: blackhole}
