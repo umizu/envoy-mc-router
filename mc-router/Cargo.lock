@@ -5,6 +5,7 @@ version = 4
 [[package]]
 name = "envoy-proxy-dynamic-modules-rust-sdk"
 version = "0.1.0"
+source = "git+https://github.com/envoyproxy/envoy.git?rev=924f0e11a55f71dda09774c895bf44e159d2a359#924f0e11a55f71dda09774c895bf44e159d2a359"
 dependencies = [
  "smallvec",
  "strum",

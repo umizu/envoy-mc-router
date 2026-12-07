@@ -1,0 +1,11 @@
+[package]
+name = "minecraft-router"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+envoy-proxy-dynamic-modules-rust-sdk = { git = "https://github.com/envoyproxy/envoy.git", rev = "924f0e11a55f71dda09774c895bf44e159d2a359" }
+
+[lib]
+name = "mc_router"
+crate-type = ["cdylib"]

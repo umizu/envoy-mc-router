@@ -1,4 +1,6 @@
+use crate::packet::{Parse, parse_handshake};
 use envoy_proxy_dynamic_modules_rust_sdk::*;
+type Status = abi::envoy_dynamic_module_type_on_listener_filter_status;
 
 pub struct FilterConfig;
 
@@ -19,25 +21,36 @@ struct Filter;
 impl<ELF: EnvoyListenerFilter> ListenerFilter<ELF> for Filter {
     fn on_accept(
         &mut self,
-        envoy_filter: &mut ELF,
+        _envoy_filter: &mut ELF,
     ) -> abi::envoy_dynamic_module_type_on_listener_filter_status {
-        if let Some((ip, port)) = envoy_filter.get_remote_address() {
-            envoy_log_info!("connection from {}:{}", ip, port);
-        }
-
-        abi::envoy_dynamic_module_type_on_listener_filter_status::Continue
+        abi::envoy_dynamic_module_type_on_listener_filter_status::StopIteration
     }
 
     fn on_data(
         &mut self,
-        _envoy_filter: &mut ELF,
+        envoy_filter: &mut ELF,
         _data_length: usize,
     ) -> abi::envoy_dynamic_module_type_on_listener_filter_status {
-        abi::envoy_dynamic_module_type_on_listener_filter_status::Continue
+        let Some(buf) = envoy_filter.get_buffer_chunk() else {
+            return Status::StopIteration;
+        };
+
+        match parse_handshake(buf.as_slice()) {
+            Parse::Done(host) => {
+                envoy_log_info!("routing to {}", host.server_address);
+                envoy_filter.set_requested_server_name(&host.server_address);
+                Status::Continue
+            }
+            Parse::NeedMore => Status::StopIteration,
+            Parse::Invalid => {
+                envoy_filter.close_socket(Some("invalid_minecraft_handshake"));
+                Status::StopIteration
+            }
+        }
     }
 
     fn max_read_bytes(&mut self, _envoy_filter: &mut ELF) -> usize {
-        0
+        300
     }
 
     fn on_close(&mut self, _envoy_filter: &mut ELF) {}
