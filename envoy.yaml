@@ -7,7 +7,6 @@ static_resources:
         port_value: 25565
     listener_filters_timeout: 5s
     continue_on_listener_filters_timeout: false
-
     listener_filters:
     - name: mc_filter
       typed_config:
