@@ -1,5 +1,4 @@
-# Builds mc-router (libmc_router.so) and layers it onto the exact Envoy dev
-# image referenced in compose.yaml.
+# Builds mc-router (libmc_router.so) and layers it onto an envoy:dev image
 #
 # mc-router's Cargo.toml pins the dynamic-modules Rust SDK to this same
 # commit via a git dependency, so the ABI matches the Envoy binary loading it.
