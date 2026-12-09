@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
     ports:
       - "25565:25565"
+      - "9901:9901"
     volumes:
       - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
 

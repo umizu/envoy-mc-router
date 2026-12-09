@@ -1,24 +1,26 @@
 use crate::packet::{Parse, parse_handshake};
 use envoy_proxy_dynamic_modules_rust_sdk::*;
+
+pub const SERVER_ADDRESS_KEY: &str = "envoy.filters.listener.mc_inspector.server_address";
 type Status = abi::envoy_dynamic_module_type_on_listener_filter_status;
 
-pub struct FilterConfig;
+pub struct InspectorConfig;
 
-impl FilterConfig {
+impl InspectorConfig {
     pub fn new() -> Self {
         Self
     }
 }
 
-impl<ELF: EnvoyListenerFilter> ListenerFilterConfig<ELF> for FilterConfig {
+impl<ELF: EnvoyListenerFilter> ListenerFilterConfig<ELF> for InspectorConfig {
     fn new_listener_filter(&self, _envoy: &mut ELF) -> Box<dyn ListenerFilter<ELF>> {
-        Box::new(Filter)
+        Box::new(Inspector)
     }
 }
 
-struct Filter;
+struct Inspector;
 
-impl<ELF: EnvoyListenerFilter> ListenerFilter<ELF> for Filter {
+impl<ELF: EnvoyListenerFilter> ListenerFilter<ELF> for Inspector {
     fn on_accept(
         &mut self,
         _envoy_filter: &mut ELF,
@@ -37,13 +39,16 @@ impl<ELF: EnvoyListenerFilter> ListenerFilter<ELF> for Filter {
 
         match parse_handshake(buf.as_slice()) {
             Parse::Done(host) => {
-                envoy_log_info!("routing to {}", host.server_address);
-                envoy_filter.set_requested_server_name(&host.server_address);
+                envoy_log_trace!("mc_inspector; server_address:{}", host.server_address);
+                envoy_filter.set_filter_state_bytes(
+                    SERVER_ADDRESS_KEY.as_bytes(),
+                    host.server_address.as_bytes(),
+                );
                 Status::Continue
             }
             Parse::NeedMore => Status::StopIteration,
             Parse::Invalid => {
-                envoy_filter.close_socket(Some("invalid_minecraft_handshake"));
+                envoy_filter.close_socket(Some("invalid handshake"));
                 Status::StopIteration
             }
         }

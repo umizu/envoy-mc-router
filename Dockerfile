@@ -26,3 +26,4 @@ RUN cargo build --release --locked
 FROM envoyproxy/envoy:dev-${ENVOY_SHA}
 ENV ENVOY_DYNAMIC_MODULES_SEARCH_PATH=/usr/local/lib
 COPY --from=builder /src/mc-router/target/release/libmc_router.so /usr/local/lib/libmc_router.so
+CMD [ "envoy", "-c", "/etc/envoy/envoy.yaml", "--component-log-level", "dynamic_modules:trace" ]
